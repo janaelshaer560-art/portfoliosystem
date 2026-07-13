@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مسار العميل | متابعة العملاء</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="wrap">
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">◈</span>
+        <div class="brand-text">
+          <h1>مسار العميل</h1>
+          <p>متابعة رحلة كل عميل خطوة بخطوة</p>
+        </div>
+      </div>
+      <button id="openAddBtn" class="btn-primary">+ عميل جديد</button>
+    </header>
+
+    <section class="stats" id="statsRow">
+      <div class="stat-card">
+        <span class="stat-num" id="statTotal">0</span>
+        <span class="stat-label">إجمالي العملاء</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num" id="statDone">0</span>
+        <span class="stat-label">مسار مكتمل</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num" id="statProgress">0</span>
+        <span class="stat-label">لسه في الطريق</span>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <input type="text" id="searchInput" placeholder="دوّري بالاسم أو الرقم...">
+    </section>
+
+    <main id="cardsGrid" class="cards-grid"></main>
+
+    <p id="emptyState" class="empty-state">لسه معملتيش أي عميل. دوسي "+ عميل جديد" وابدأي.</p>
+
+  </div>
+
+  <!-- Add / Edit client modal -->
+  <div id="modalOverlay" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="modalTitle">عميل جديد</h2>
+        <button id="closeModalBtn" class="icon-btn" aria-label="قفل">✕</button>
+      </div>
+
+      <form id="clientForm">
+        <input type="hidden" id="clientId">
+
+        <label class="field">
+          <span>اسم العميل</span>
+          <input type="text" id="nameInput" required placeholder="مثال: سارة أحمد">
+        </label>
+
+        <label class="field">
+          <span>رقم العميل</span>
+          <input type="tel" id="phoneInput" required placeholder="01xxxxxxxxx">
+        </label>
+
+        <div class="stage-fields">
+          <p class="stage-fields-title">مسار المتابعة</p>
+
+          <label class="field stage-field">
+            <span>1 · معاد البورتفوليو</span>
+            <input type="date" id="portfolioDateInput">
+          </label>
+
+          <label class="field stage-field">
+            <span>2 · تاريخ الخلصة مع العميل</span>
+            <input type="date" id="finishDateInput">
+          </label>
+
+          <label class="field stage-field checkbox-field">
+            <input type="checkbox" id="portfolioGroupCheck">
+            <span>3 · اتضاف على جروب البورتفوليو</span>
+          </label>
+
+          <label class="field stage-field checkbox-field">
+            <input type="checkbox" id="denGroupCheck">
+            <span>4 · اتضاف على جروب الدن</span>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>ملحوظة</span>
+          <input type="text" id="noteInput" placeholder="اكتبي هنا أي ملحوظة تخص العميل">
+        </label>
+
+        <div class="modal-actions">
+          <button type="button" id="deleteClientBtn" class="btn-danger">حذف العميل</button>
+          <button type="submit" class="btn-primary">حفظ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
