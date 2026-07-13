@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>الإضافات والتعاقد</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="page-head">
+      <div>
+        <h1 class="page-title">الإضافات والتعاقد</h1>
+        <p class="page-subtitle">سجلي أسماء الأعمال والإضافات وسعرها بسهولة</p>
+      </div>
+      <div class="top-actions">
+        <nav class="top-nav" aria-label="التنقل بين الصفحات">
+          <a class="nav-link" href="index.html">متابعة العملاء</a>
+          <a class="nav-link" href="calendar.html">جدول الحجوزات</a>
+          <a class="nav-link active" href="addons.html">الإضافات والتعاقد</a>
+        </nav>
+      </div>
+    </header>
+
+    <section class="addons-layout">
+      <div class="panel">
+        <h3>كل الإضافات المسجلة</h3>
+        <div id="addonList" class="addon-list"></div>
+      </div>
+      <div class="panel">
+        <h3>إضافة إضافة جديدة</h3>
+        <form id="addonForm" class="form-grid">
+          <label class="field">
+            <span>العميل</span>
+            <select id="clientSelect"></select>
+          </label>
+          <label class="field">
+            <span>اسم الإضافة</span>
+            <input type="text" id="addonName" required placeholder="مثال: إفطار / تنظيف / كابينة">
+          </label>
+          <label class="field">
+            <span>الوصف</span>
+            <textarea id="addonDesc" rows="3" placeholder="اكتب تفاصيل الإضافة أو النص المستخدم في العقد"></textarea>
+          </label>
+          <div class="inline">
+            <label class="field">
+              <span>السعر</span>
+              <input type="number" id="addonPrice" min="0" step="0.01" required placeholder="0">
+            </label>
+            <label class="field">
+              <span>العملة</span>
+              <input type="text" id="addonCurrency" value="ج.م" placeholder="ج.م">
+            </label>
+          </div>
+          <div class="modal-actions">
+            <button type="submit" class="btn-primary">حفظ الإضافة</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="addons.js"></script>
+</body>
+</html>

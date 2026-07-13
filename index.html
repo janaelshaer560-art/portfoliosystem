@@ -21,7 +21,14 @@
           <p>متابعة رحلة كل عميل خطوة بخطوة</p>
         </div>
       </div>
-      <button id="openAddBtn" class="btn-primary">+ عميل جديد</button>
+      <div class="top-actions">
+        <nav class="top-nav" aria-label="التنقل بين الصفحات">
+          <a class="nav-link active" href="index.html">متابعة العملاء</a>
+          <a class="nav-link" href="calendar.html">جدول الحجوزات</a>
+          <a class="nav-link" href="addons.html">اضافات على التعاقد</a>
+        </nav>
+        <button id="openAddBtn" class="btn-primary">+ عميل جديد</button>
+      </div>
     </header>
 
     <section class="stats" id="statsRow">
@@ -40,7 +47,7 @@
     </section>
 
     <section class="toolbar">
-      <input type="text" id="searchInput" placeholder="دوّري بالاسم أو الرقم...">
+      <input type="text" id="searchInput" placeholder="...">
     </section>
 
     <main id="cardsGrid" class="cards-grid"></main>
@@ -62,7 +69,7 @@
 
         <label class="field">
           <span>اسم العميل</span>
-          <input type="text" id="nameInput" required placeholder="مثال: سارة أحمد">
+          <input type="text" id="nameInput" required placeholder=".......">
         </label>
 
         <label class="field">
@@ -79,7 +86,7 @@
           </label>
 
           <label class="field stage-field">
-            <span>2 · تاريخ الخلصة مع العميل</span>
+            <span>تاريخ الدن</span>
             <input type="date" id="finishDateInput">
           </label>
 
@@ -95,8 +102,8 @@
         </div>
 
         <label class="field">
-          <span>ملحوظة</span>
-          <input type="text" id="noteInput" placeholder="اكتبي هنا أي ملحوظة تخص العميل">
+          <span>ملاحظات إضافية</span>
+          <textarea id="noteInput" rows="3" placeholder="اكتب أي ملاحظات أو تفاصيل"></textarea>
         </label>
 
         <div class="modal-actions">
@@ -107,6 +114,6 @@
     </div>
   </div>
 
-  <script src="script.js"></script>
+  <script type="module" src="script.js"></script>
 </body>
 </html>

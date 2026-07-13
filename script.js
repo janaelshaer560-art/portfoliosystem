@@ -1,6 +1,4 @@
-// ------------------------------------------------------------------
-// مسار العميل — تخزين محلي بسيط في المتصفح (localStorage)
-// ------------------------------------------------------------------
+import { initSupabase, supabase } from "./supabase_client.js";
 
 const STORAGE_KEY = "clientTracker.clients";
 
@@ -29,25 +27,120 @@ const els = {
   deleteClientBtn: document.getElementById("deleteClientBtn"),
 };
 
-let clients = loadClients();
+let clients = [];
+let db = null;
+let useSupabase = false;
 
-// ---------------------- Storage helpers ----------------------
+function normalizeClient(row) {
+  return {
+    id: row.id || row._id || String(Date.now()),
+    name: row.name || "",
+    phone: row.phone || "",
+    note: row.note || null,
+    portfolioDate: row.portfolioDate || row.portfolio_date || null,
+    finishDate: row.finishDate || row.finish_date || null,
+    portfolioGroup: Boolean(row.portfolioGroup ?? row.portfolio_group),
+    denGroup: Boolean(row.denGroup ?? row.den_group),
+    createdAt: row.createdAt || row.created_at ? new Date(row.createdAt || row.created_at).getTime() : Date.now(),
+  };
+}
 
-function loadClients() {
+function toDbPayload(data) {
+  return {
+    name: data.name,
+    phone: data.phone,
+    note: data.note,
+    portfolio_date: data.portfolioDate,
+    finish_date: data.finishDate,
+    portfolio_group: data.portfolioGroup,
+    den_group: data.denGroup,
+  };
+}
+
+async function ensureDb() {
+  await initSupabase();
+  db = supabase;
+  useSupabase = Boolean(db);
+}
+
+async function loadClients() {
+  if (useSupabase && db) {
+    const { data, error } = await db.from("clients").select("*").order("created_at", { ascending: false });
+    if (error) {
+      console.error("تعذر قراءة العملاء من Supabase", error);
+      return [];
+    }
+    return (data || []).map(normalizeClient);
+  }
+
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.map(normalizeClient) : [];
   } catch (e) {
     console.error("تعذر قراءة البيانات المحفوظة:", e);
     return [];
   }
 }
 
-function saveClients() {
+function saveClientsLocally() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(clients));
 }
 
-// ---------------------- Stage helpers ----------------------
+async function createClient(data) {
+  if (useSupabase && db) {
+    const { data: inserted, error } = await db.from("clients").insert([toDbPayload(data)]).select("*").single();
+    if (error) {
+      console.error("تعذر حفظ العميل في Supabase", error);
+      return null;
+    }
+    return normalizeClient(inserted);
+  }
+
+  const newClient = {
+    id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+    createdAt: Date.now(),
+    ...data,
+  };
+  return newClient;
+}
+
+async function updateClient(id, data) {
+  if (useSupabase && db) {
+    const { data: updated, error } = await db.from("clients").update(toDbPayload(data)).eq("id", id).select("*").single();
+    if (error) {
+      console.error("تعذر تحديث العميل في Supabase", error);
+      return null;
+    }
+    return normalizeClient(updated);
+  }
+
+  const existing = clients.find((client) => client.id === id);
+  if (existing) {
+    Object.assign(existing, data);
+    saveClientsLocally();
+  }
+  return existing || null;
+}
+
+async function deleteClientFromDb(id) {
+  if (useSupabase && db) {
+    const { error: bookingError } = await db.from("bookings").delete().eq("client_id", id);
+    if (bookingError) console.error("تعذر حذف الحجوزات", bookingError);
+
+    const { error: addonError } = await db.from("addons").delete().eq("client_id", id);
+    if (addonError) console.error("تعذر حذف الإضافات", addonError);
+
+    const { error } = await db.from("clients").delete().eq("id", id);
+    if (error) {
+      console.error("تعذر حذف العميل من Supabase", error);
+      return false;
+    }
+    return true;
+  }
+
+  return true;
+}
 
 function stageFlags(client) {
   return [
@@ -66,8 +159,6 @@ function isDone(client) {
   return completedCount(client) === 4;
 }
 
-// ---------------------- Rendering ----------------------
-
 function formatDate(value) {
   if (!value) return null;
   const d = new Date(value + "T00:00:00");
@@ -80,26 +171,20 @@ function render() {
 
   const filtered = clients.filter((c) => {
     if (!query) return true;
-    return (
-      c.name.toLowerCase().includes(query) ||
-      c.phone.toLowerCase().includes(query)
-    );
+    return (c.name || "").toLowerCase().includes(query) || (c.phone || "").toLowerCase().includes(query);
   });
 
   els.grid.innerHTML = "";
 
   els.emptyState.classList.toggle("hidden", clients.length > 0);
-  els.emptyState.textContent =
-    clients.length === 0
-      ? 'لسه معملتيش أي عميل. دوسي "+ عميل جديد" وابدأي.'
-      : "مفيش نتائج مطابقة للبحث.";
+  els.emptyState.textContent = clients.length === 0 ? 'لسه معملتيش أي عميل. دوسي "+ عميل جديد" وابدأي.' : "مفيش نتائج مطابقة للبحث.";
   if (clients.length > 0 && filtered.length === 0) {
     els.emptyState.classList.remove("hidden");
   }
 
   filtered
     .slice()
-    .sort((a, b) => b.createdAt - a.createdAt)
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
     .forEach((client) => els.grid.appendChild(buildCard(client)));
 
   renderStats();
@@ -111,6 +196,13 @@ function renderStats() {
   els.statTotal.textContent = total;
   els.statDone.textContent = done;
   els.statProgress.textContent = total - done;
+}
+
+function openAddonsPage(client) {
+  const params = new URLSearchParams();
+  params.set("clientId", client.id);
+  params.set("clientName", client.name);
+  window.location.href = `addons.html?${params.toString()}`;
 }
 
 function buildCard(client) {
@@ -132,11 +224,16 @@ function buildCard(client) {
       <span class="status-pill ${done ? "done" : "progress"}">
         ${done ? "المسار اكتمل" : `${flags.filter(Boolean).length}/4 خطوات`}
       </span>
+      <button type="button" class="btn-secondary card-addon-btn" aria-label="إضافة إضافة" title="إضافة إضافة">إضافة إضافة</button>
       <button type="button" class="card-delete-btn" aria-label="حذف العميل" title="حذف العميل">🗑</button>
     </div>
   `;
   head.querySelector(".client-name").textContent = client.name;
   head.querySelector(".client-phone").textContent = client.phone;
+  head.querySelector(".card-addon-btn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    openAddonsPage(client);
+  });
   head.querySelector(".card-delete-btn").addEventListener("click", (e) => {
     e.stopPropagation();
     deleteClient(client.id);
@@ -164,12 +261,7 @@ function buildCard(client) {
 }
 
 function buildTrail(flags, client) {
-  const labels = [
-    "معاد البورتفوليو",
-    "تاريخ الخلصة",
-    "اتضاف على جروب البورتفوليو",
-    "اتضاف على جروب الدن",
-  ];
+  const labels = ["معاد البورتفوليو", "تاريخ الخلصة", "اتضاف على جروب البورتفوليو", "اتضاف على جروب الدن"];
 
   const wrap = document.createElement("div");
   wrap.className = "trail";
@@ -180,28 +272,21 @@ function buildTrail(flags, client) {
 
     const dot = document.createElement("span");
     dot.className = "trail-dot" + (filled ? " filled" : "");
-
     if (filled) dot.classList.add("filled");
-
-    // show a check or number inside the circle
-    dot.innerHTML = filled ? "✓" : (i + 1);
-
+    dot.innerHTML = filled ? "✓" : i + 1;
     step.appendChild(dot);
 
-    // connector to next step
     if (i < flags.length - 1) {
       const line = document.createElement("span");
       line.className = "trail-line" + (filled && flags[i + 1] ? " filled" : "");
       step.appendChild(line);
     }
 
-    // label under circle
     const label = document.createElement("div");
     label.className = "stage-label";
     label.textContent = labels[i];
     step.appendChild(label);
 
-    // date or state under label
     const dateEl = document.createElement("div");
     dateEl.className = "stage-date";
     if (i === 0 && client.portfolioDate) dateEl.textContent = formatDate(client.portfolioDate);
@@ -216,8 +301,6 @@ function buildTrail(flags, client) {
 
   return wrap;
 }
-
-// ---------------------- Modal ----------------------
 
 function openModal(client) {
   els.form.reset();
@@ -257,9 +340,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeModal();
 });
 
-// ---------------------- Form submit / delete ----------------------
-
-els.form.addEventListener("submit", (e) => {
+els.form.addEventListener("submit", async (e) => {
   e.preventDefault();
 
   const id = els.clientId.value;
@@ -276,36 +357,44 @@ els.form.addEventListener("submit", (e) => {
   if (!data.name || !data.phone) return;
 
   if (id) {
-    const existing = clients.find((c) => c.id === id);
-    if (existing) Object.assign(existing, data);
+    const updated = await updateClient(id, data);
+    if (updated) {
+      clients = clients.map((client) => (client.id === id ? { ...client, ...updated } : client));
+    }
   } else {
-    clients.push({
-      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
-      createdAt: Date.now(),
-      ...data,
-    });
+    const created = await createClient(data);
+    if (created) {
+      clients = [created, ...clients];
+    }
   }
 
-  saveClients();
+  saveClientsLocally();
   closeModal();
   render();
 });
 
-function deleteClient(id) {
+async function deleteClient(id) {
   if (!id) return;
-  const target = clients.find((c) => c.id === id);
+  const target = clients.find((client) => client.id === id);
   const ok = confirm(`متأكدة إنك عايزة تمسحي بيانات "${target ? target.name : "العميل"}"؟`);
   if (!ok) return;
-  clients = clients.filter((c) => c.id !== id);
-  saveClients();
-  closeModal();
-  render();
+
+  const removed = await deleteClientFromDb(id);
+  if (removed) {
+    clients = clients.filter((client) => client.id !== id);
+    saveClientsLocally();
+    closeModal();
+    render();
+  }
 }
 
 els.deleteClientBtn.addEventListener("click", () => deleteClient(els.clientId.value));
-
 els.search.addEventListener("input", render);
 
-// ---------------------- Init ----------------------
+async function init() {
+  await ensureDb();
+  clients = await loadClients();
+  render();
+}
 
-render();
+init();
