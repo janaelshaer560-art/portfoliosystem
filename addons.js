@@ -1,5 +1,3 @@
-import { initSupabase, supabase } from "./supabase_client.js";
-
 const ADDONS_STORAGE_KEY = "cataloge.addons";
 const addonList = document.getElementById("addonList");
 const addonForm = document.getElementById("addonForm");
@@ -30,8 +28,8 @@ function normalizeClient(row) {
 }
 
 async function ensureDb() {
-  await initSupabase();
-  db = supabase;
+  await window.initSupabase();
+  db = window.supabaseClient;
   useSupabase = Boolean(db);
 }
 
@@ -154,6 +152,8 @@ addonForm.addEventListener("submit", async (e) => {
       clientSelect.value = clientSelect.value;
     }
     renderAddons();
+  } else {
+    alert('حصل خطأ في حفظ الإضافة. حاولي مرة تانية.');
   }
 });
 

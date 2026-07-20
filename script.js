@@ -1,5 +1,3 @@
-import { initSupabase, supabase } from "./supabase_client.js";
-
 const STORAGE_KEY = "clientTracker.clients";
 
 const els = {
@@ -58,8 +56,8 @@ function toDbPayload(data) {
 }
 
 async function ensureDb() {
-  await initSupabase();
-  db = supabase;
+  await window.initSupabase();
+  db = window.supabaseClient;
   useSupabase = Boolean(db);
 }
 
@@ -360,17 +358,23 @@ els.form.addEventListener("submit", async (e) => {
     const updated = await updateClient(id, data);
     if (updated) {
       clients = clients.map((client) => (client.id === id ? { ...client, ...updated } : client));
+      saveClientsLocally();
+      closeModal();
+      render();
+    } else {
+      alert('حصل خطأ في تحديث بيانات العميل. حاولي مرة تانية.');
     }
   } else {
     const created = await createClient(data);
     if (created) {
       clients = [created, ...clients];
+      saveClientsLocally();
+      closeModal();
+      render();
+    } else {
+      alert('حصل خطأ في حفظ بيانات العميل. حاولي مرة تانية. الرجاء التحقق من إعدادات Supabase.');
     }
   }
-
-  saveClientsLocally();
-  closeModal();
-  render();
 });
 
 async function deleteClient(id) {

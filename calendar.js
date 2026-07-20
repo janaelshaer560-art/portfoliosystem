@@ -1,5 +1,3 @@
-import { initSupabase, supabase } from "./supabase_client.js";
-
 const BOOKINGS_STORAGE_KEY = "cataloge.bookings";
 const monthSelect = document.getElementById("monthSelect");
 const calendarGrid = document.getElementById("calendarGrid");
@@ -33,8 +31,8 @@ function normalizeBooking(row) {
 }
 
 async function ensureDb() {
-  await initSupabase();
-  db = supabase;
+  await window.initSupabase();
+  db = window.supabaseClient;
   useSupabase = Boolean(db);
 }
 
@@ -249,6 +247,8 @@ bookingForm.addEventListener("submit", async (e) => {
     closeBookingModal();
     openDayDetails(selectedDate);
     buildCalendar();
+  } else {
+    alert('حصل خطأ في حفظ الحجز. حاولي مرة تانية.');
   }
 });
 
