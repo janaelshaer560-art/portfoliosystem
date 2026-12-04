@@ -16,7 +16,6 @@ function normalizeAddon(row) {
     name: row.name || "",
     description: row.description || "",
     price: Number(row.price || 0),
-    currency: row.currency || "ج.م",
   };
 }
 
@@ -124,7 +123,7 @@ function renderAddons() {
   addons.forEach((addon) => {
     const card = document.createElement("div");
     card.className = "addon-card";
-    card.innerHTML = `<strong>${addon.name}</strong><div class="meta">${addon.clientName || "بدون عميل"}</div><div class="meta">${addon.description || "لا يوجد وصف"}</div><div class="price">${Number(addon.price).toFixed(2)} ${addon.currency || "ج.م"}</div>`;
+    card.innerHTML = `<strong>${addon.name}</strong><div class="meta">${addon.clientName || "بدون عميل"}</div><div class="meta">${addon.description || "لا يوجد وصف"}</div><div class="price">${Number(addon.price).toLocaleString("ar-EG", { maximumFractionDigits: 2 })} ج.م</div>`;
     addonList.appendChild(card);
   });
 }
@@ -138,7 +137,6 @@ addonForm.addEventListener("submit", async (e) => {
     name: document.getElementById("addonName").value.trim(),
     description: document.getElementById("addonDesc").value.trim(),
     price: Number(document.getElementById("addonPrice").value || 0),
-    currency: document.getElementById("addonCurrency").value.trim() || "ج.م",
   };
 
   if (!payload.name) return;
@@ -147,10 +145,6 @@ addonForm.addEventListener("submit", async (e) => {
     addons = [saved, ...addons.filter((item) => item.id !== saved.id)];
     saveAddonsLocally();
     addonForm.reset();
-    document.getElementById("addonCurrency").value = "ج.م";
-    if (clientSelect.value) {
-      clientSelect.value = clientSelect.value;
-    }
     renderAddons();
   } else {
     alert('حصل خطأ في حفظ الإضافة. حاولي مرة تانية.');

@@ -6,28 +6,31 @@
 <title>مسار العميل | متابعة العملاء</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Reem+Kufi:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
+  <aside class="rail">
+    <div class="rail-header">
+      <a class="logo" href="index.html">مسار العميل<small>إدارة العملاء والحجوزات</small></a>
+      <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    </div>
+    <nav class="rail-nav" aria-label="التنقل بين الصفحات">
+      <a class="tab active" href="index.html" aria-current="page"><span aria-hidden="true"></span>متابعة العملاء</a>
+      <a class="tab" href="calendar.html"><span aria-hidden="true"></span>جدول الحجوزات</a>
+      <a class="tab" href="addons.html"><span aria-hidden="true"></span>الإضافات والتعاقد</a>
+    </nav>
+    <button id="openAddBtn" class="new">+ عميل جديد</button>
+  </aside>
+
+  <main class="dashboard-main">
   <div class="wrap">
 
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-mark">◈</span>
-        <div class="brand-text">
-          <h1>مسار العميل</h1>
-          <p>متابعة رحلة كل عميل خطوة بخطوة</p>
-        </div>
-      </div>
-      <div class="top-actions">
-        <nav class="top-nav" aria-label="التنقل بين الصفحات">
-          <a class="nav-link active" href="index.html">متابعة العملاء</a>
-          <a class="nav-link" href="calendar.html">جدول الحجوزات</a>
-          <a class="nav-link" href="addons.html">اضافات على التعاقد</a>
-        </nav>
-        <button id="openAddBtn" class="btn-primary">+ عميل جديد</button>
+    <header class="page-head">
+      <div>
+        <h1 class="page-title">متابعة العملاء</h1>
+        <p class="page-subtitle">متابعة رحلة كل عميل خطوة بخطوة</p>
       </div>
     </header>
 
@@ -36,25 +39,27 @@
         <span class="stat-num" id="statTotal">0</span>
         <span class="stat-label">إجمالي العملاء</span>
       </div>
-      <div class="stat-card">
-        <span class="stat-num" id="statDone">0</span>
-        <span class="stat-label">مسار مكتمل</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-num" id="statProgress">0</span>
-        <span class="stat-label">لسه في الطريق</span>
-      </div>
     </section>
 
     <section class="toolbar">
-      <input type="text" id="searchInput" placeholder="...">
+      <input type="search" id="searchInput" placeholder="ابحثي باسم العميل أو رقم الهاتف">
+      <section class="filter-panel" aria-label="فلترة العملاء حسب الشهر">
+        <h2 class="filter-title">شهر التعاقد</h2>
+        <div id="monthFilters" class="filter-chips" role="group" aria-label="اختيار شهر التعاقد"></div>
+      </section>
+      <section class="filter-panel" aria-label="فلترة العملاء حسب المرحلة">
+        <h2 class="filter-title">مرحلة المتابعة</h2>
+        <div id="stageFilters" class="filter-chips" role="group" aria-label="اختيار مرحلة المتابعة"></div>
+        <div id="stageStatusFilters" class="stage-status-filters" role="group" aria-label="حالة المرحلة"></div>
+      </section>
     </section>
 
-    <main id="cardsGrid" class="cards-grid"></main>
+    <section id="cardsGrid" class="client-months"></section>
 
     <p id="emptyState" class="empty-state">لسه معملتيش أي عميل. دوسي "+ عميل جديد" وابدأي.</p>
 
   </div>
+  </main>
 
   <!-- Add / Edit client modal -->
   <div id="modalOverlay" class="modal-overlay">
@@ -77,6 +82,11 @@
           <input type="tel" id="phoneInput" required placeholder="01xxxxxxxxx">
         </label>
 
+        <label class="field">
+          <span>تاريخ التعاقد (المكتوب في العقد)</span>
+          <input type="date" id="contractDateInput">
+        </label>
+
         <div class="stage-fields">
           <p class="stage-fields-title">مسار المتابعة</p>
 
@@ -96,8 +106,13 @@
           </label>
 
           <label class="field stage-field checkbox-field">
+            <input type="checkbox" id="portfolioReviewReturnedCheck">
+            <span>4 · الرجوع للعميل بعد المراجعة</span>
+          </label>
+
+          <label class="field stage-field checkbox-field">
             <input type="checkbox" id="denGroupCheck">
-            <span>4 · اتضاف على جروب الدن</span>
+            <span>5 · اتضاف على جروب الدن</span>
           </label>
         </div>
 

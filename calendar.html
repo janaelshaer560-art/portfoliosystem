@@ -6,22 +6,27 @@
   <title>جدول الحجوزات</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Reem+Kufi:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <aside class="rail">
+    <div class="rail-header">
+      <a class="logo" href="index.html">مسار العميل<small>إدارة العملاء والحجوزات</small></a>
+      <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    </div>
+    <nav class="rail-nav" aria-label="التنقل بين الصفحات">
+      <a class="tab" href="index.html"><span aria-hidden="true"></span>متابعة العملاء</a>
+      <a class="tab active" href="calendar.html" aria-current="page"><span aria-hidden="true"></span>جدول الحجوزات</a>
+      <a class="tab" href="addons.html"><span aria-hidden="true"></span>الإضافات والتعاقد</a>
+    </nav>
+  </aside>
+  <main class="dashboard-main">
   <div class="page-shell">
     <header class="page-head">
       <div>
         <h1 class="page-title">جدول الحجوزات</h1>
         <p class="page-subtitle">اعرضى الشهر وكل يوم فيه العميل والعدد والبيانات</p>
-      </div>
-      <div class="top-actions">
-        <nav class="top-nav" aria-label="التنقل بين الصفحات">
-          <a class="nav-link" href="index.html">متابعة العملاء</a>
-          <a class="nav-link active" href="calendar.html">جدول الحجوزات</a>
-          <a class="nav-link" href="addons.html">الإضافات والتعاقد</a>
-        </nav>
       </div>
     </header>
 
@@ -38,14 +43,6 @@
         <span>إجمالي الحجوزات</span>
         <strong id="summaryTotal">0</strong>
       </div>
-      <div class="summary-card">
-        <span>الأيام المشغولة</span>
-        <strong id="summaryBusy">0</strong>
-      </div>
-      <div class="summary-card">
-        <span>الأيام الفاضية</span>
-        <strong id="summaryFree">0</strong>
-      </div>
     </section>
 
     <section class="calendar-layout">
@@ -59,6 +56,7 @@
       </aside>
     </section>
   </div>
+  </main>
 
   <!-- Booking Modal -->
   <div id="bookingOverlay" class="modal-overlay">
@@ -70,8 +68,15 @@
       <form id="bookingForm">
         <label class="field">
           <span>اسم العميل</span>
-          <input type="text" id="bookingClientName" required placeholder="اسم العميل">
+          <select id="bookingClientSelect" required>
+            <option value="">اختاري العميل</option>
+          </select>
         </label>
+        <label class="field">
+          <span>تاريخ التعاقد</span>
+          <input type="date" id="bookingDate" required>
+        </label>
+        <input type="hidden" id="bookingId">
         <label class="field">
           <span>عدد الغرف</span>
           <input type="number" id="bookingRooms" min="1" value="1" required>
@@ -81,7 +86,8 @@
           <textarea id="bookingNotes" rows="3" placeholder="اكتب أي ملاحظات"></textarea>
         </label>
         <div class="modal-actions">
-          <button type="submit" class="btn-primary">إضافة الحجز</button>
+          <button type="button" id="deleteBookingBtn" class="btn-danger">حذف الحجز</button>
+          <button type="submit" id="saveBookingBtn" class="btn-primary">إضافة الحجز</button>
         </div>
       </form>
     </div>

@@ -3,18 +3,21 @@ const monthSelect = document.getElementById("monthSelect");
 const calendarGrid = document.getElementById("calendarGrid");
 const dayDetails = document.getElementById("dayDetails");
 const summaryTotal = document.getElementById("summaryTotal");
-const summaryBusy = document.getElementById("summaryBusy");
-const summaryFree = document.getElementById("summaryFree");
 const addBookingBtn = document.getElementById("addBookingBtn");
 const bookingOverlay = document.getElementById("bookingOverlay");
 const bookingForm = document.getElementById("bookingForm");
 const closeBookingBtn = document.getElementById("closeBookingBtn");
-const bookingClientName = document.getElementById("bookingClientName");
+const bookingClientSelect = document.getElementById("bookingClientSelect");
+const bookingDate = document.getElementById("bookingDate");
+const bookingId = document.getElementById("bookingId");
 const bookingRooms = document.getElementById("bookingRooms");
 const bookingNotes = document.getElementById("bookingNotes");
 const bookingModalTitle = document.getElementById("bookingModalTitle");
+const deleteBookingBtn = document.getElementById("deleteBookingBtn");
+const saveBookingBtn = document.getElementById("saveBookingBtn");
 
 let bookings = [];
+let clients = [];
 let selectedDate = null;
 let db = null;
 let useSupabase = false;
@@ -30,10 +33,37 @@ function normalizeBooking(row) {
   };
 }
 
+function normalizeClient(row) {
+  return {
+    id: row.id,
+    name: row.name || "",
+  };
+}
+
 async function ensureDb() {
   await window.initSupabase();
   db = window.supabaseClient;
   useSupabase = Boolean(db);
+}
+
+async function loadClients() {
+  if (useSupabase && db) {
+    const { data, error } = await db.from("clients").select("id,name").order("created_at", { ascending: false });
+    if (error) {
+      console.error("تعذر قراءة العملاء للحجوزات", error);
+      return [];
+    }
+    return (data || []).map(normalizeClient);
+  }
+
+  try {
+    const raw = localStorage.getItem("clientTracker.clients");
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.map(normalizeClient) : [];
+  } catch (e) {
+    console.error("تعذر تحميل العملاء المحليين للحجوزات", e);
+    return [];
+  }
 }
 
 async function loadBookings() {
@@ -48,7 +78,10 @@ async function loadBookings() {
 
   try {
     const raw = localStorage.getItem(BOOKINGS_STORAGE_KEY);
-    return raw ? JSON.parse(raw).map(normalizeBooking) : [];
+    return raw ? JSON.parse(raw).map((row, index) => normalizeBooking({
+      ...row,
+      id: row.id || `legacy-${index}`,
+    })) : [];
   } catch (e) {
     console.error("تعذر تحميل الحجوزات", e);
     return [];
@@ -69,7 +102,41 @@ async function saveBookingToDb(payload) {
     return normalizeBooking(data);
   }
 
-  return normalizeBooking(payload);
+  return normalizeBooking({ ...payload, id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) });
+}
+
+async function updateBookingInDb(id, payload) {
+  if (useSupabase && db) {
+    const { data, error } = await db.from("bookings").update(payload).eq("id", id).select("*").single();
+    if (error) {
+      console.error("تعذر تحديث الحجز في Supabase", error);
+      return null;
+    }
+    return normalizeBooking(data);
+  }
+
+  return normalizeBooking({ ...payload, id });
+}
+
+async function deleteBookingFromDb(id) {
+  if (useSupabase && db) {
+    const { error } = await db.from("bookings").delete().eq("id", id);
+    if (error) {
+      console.error("تعذر حذف الحجز من Supabase", error);
+      return false;
+    }
+  }
+  return true;
+}
+
+function populateClientOptions() {
+  bookingClientSelect.innerHTML = '<option value="">اختاري العميل</option>';
+  clients.forEach((client) => {
+    const option = document.createElement("option");
+    option.value = client.id;
+    option.textContent = client.name;
+    bookingClientSelect.appendChild(option);
+  });
 }
 
 function getMonthOptions() {
@@ -140,8 +207,12 @@ function buildCalendar() {
       badge.textContent = `${dayBookings.length} حجز`;
       cell.appendChild(badge);
       const summary = document.createElement("div");
-      summary.className = "day-content";
-      summary.textContent = dayBookings[0].clientName;
+      summary.className = "day-content day-client-list";
+      dayBookings.forEach((booking) => {
+        const clientName = document.createElement("div");
+        clientName.textContent = booking.clientName;
+        summary.appendChild(clientName);
+      });
       cell.appendChild(summary);
     } else {
       const emptyText = document.createElement("div");
@@ -171,11 +242,7 @@ function updateSummary() {
   const { year, month } = getSelectedMonth();
   const monthKey = `${year}-${String(month).padStart(2, "0")}`;
   const monthBookings = bookings.filter((item) => item.date.startsWith(monthKey));
-  const totalDays = new Date(year, month, 0).getDate();
-  const busyDays = new Set(monthBookings.map((item) => item.date)).size;
   summaryTotal.textContent = monthBookings.length;
-  summaryBusy.textContent = busyDays;
-  summaryFree.textContent = totalDays - busyDays;
 }
 
 function openDayDetails(dateKey) {
@@ -185,7 +252,7 @@ function openDayDetails(dateKey) {
   if (!dayBookings.length) {
     const empty = document.createElement("div");
     empty.className = "booking-item";
-    empty.innerHTML = `<strong>لا يوجد حجز في هذا اليوم</strong><div>يمكنك إضافة حجز جديد.</div><button class="btn-secondary" id="addBookingDayBtn" style="width:100%; margin-top:8px;">+ إضافة حجز</button>`;
+    empty.innerHTML = '<strong>لا يوجد حجز في هذا اليوم</strong><div>يمكنك إضافة حجز جديد.</div><button class="btn-secondary" id="addBookingDayBtn" style="width:100%; margin-top:8px;">+ إضافة حجز</button>';
     dayDetails.appendChild(empty);
     document.getElementById("addBookingDayBtn").addEventListener("click", () => openBookingModal(dateKey));
     return;
@@ -193,7 +260,26 @@ function openDayDetails(dateKey) {
   dayBookings.forEach((booking) => {
     const item = document.createElement("div");
     item.className = "booking-item";
-    item.innerHTML = `<strong>${booking.clientName}</strong><div>الغرف: ${booking.rooms}</div><div>${booking.notes || "لا يوجد ملاحظات"}</div>`;
+    const name = document.createElement("strong");
+    name.textContent = booking.clientName;
+    const rooms = document.createElement("div");
+    rooms.textContent = `الغرف: ${booking.rooms}`;
+    const notes = document.createElement("div");
+    notes.textContent = booking.notes || "لا يوجد ملاحظات";
+    const actions = document.createElement("div");
+    actions.className = "booking-actions";
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.className = "btn-secondary";
+    editButton.textContent = "تعديل";
+    editButton.addEventListener("click", () => openBookingModal(dateKey, booking));
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.className = "btn-danger";
+    removeButton.textContent = "حذف";
+    removeButton.addEventListener("click", () => deleteBooking(booking));
+    actions.append(editButton, removeButton);
+    item.append(name, rooms, notes, actions);
     dayDetails.appendChild(item);
   });
   const addBtn = document.createElement("button");
@@ -205,13 +291,27 @@ function openDayDetails(dateKey) {
   dayDetails.appendChild(addBtn);
 }
 
-function openBookingModal(dateKey) {
+function openBookingModal(dateKey, booking) {
   selectedDate = dateKey;
   bookingForm.reset();
-  bookingRooms.value = "1";
-  bookingModalTitle.textContent = `إضافة حجز جديد في ${dateKey}`;
+  bookingId.value = booking ? booking.id : "";
+  bookingDate.value = booking ? booking.date : dateKey;
+  bookingRooms.value = booking ? String(booking.rooms) : "1";
+  bookingNotes.value = booking ? booking.notes : "";
+  bookingClientSelect.value = booking?.clientId || "";
+  if (booking && !bookingClientSelect.value && booking.clientName) {
+    const option = document.createElement("option");
+    option.value = `legacy:${booking.id}`;
+    option.textContent = `${booking.clientName} (غير مسجل)`;
+    bookingClientSelect.appendChild(option);
+    option.selected = true;
+  }
+  const isEditing = Boolean(booking);
+  bookingModalTitle.textContent = isEditing ? "تعديل الحجز" : `إضافة حجز جديد في ${dateKey}`;
+  saveBookingBtn.textContent = isEditing ? "حفظ التعديلات" : "إضافة الحجز";
+  deleteBookingBtn.style.display = isEditing ? "inline-block" : "none";
   bookingOverlay.classList.add("open");
-  bookingClientName.focus();
+  bookingClientSelect.focus();
 }
 
 function closeBookingModal() {
@@ -229,28 +329,66 @@ document.addEventListener("keydown", (e) => {
 bookingForm.addEventListener("submit", async (e) => {
   e.preventDefault();
 
-  if (!selectedDate) return;
+  if (!selectedDate || !bookingDate.value) return;
+  const selectedClient = clients.find((client) => client.id === bookingClientSelect.value);
+  const existingBooking = bookings.find((booking) => booking.id === bookingId.value);
+  if (!selectedClient && !existingBooking) {
+    alert("اختاري عميلًا مسجلًا لإضافة الحجز.");
+    return;
+  }
 
   const payload = {
-    booking_date: selectedDate,
-    client_name: bookingClientName.value.trim(),
+    booking_date: bookingDate.value,
+    client_id: selectedClient?.id || null,
+    client_name: selectedClient?.name || existingBooking?.clientName || "",
     rooms: Number(bookingRooms.value),
     notes: bookingNotes.value.trim(),
   };
 
-  if (!payload.client_name) return;
+  const existingId = bookingId.value;
+  const saved = existingId
+    ? await updateBookingInDb(existingId, payload)
+    : await saveBookingToDb(payload);
 
-  const saved = await saveBookingToDb(payload);
   if (saved) {
-    bookings.push(saved);
+    if (existingId) {
+      bookings = bookings.map((booking) => booking.id === existingId ? saved : booking);
+    } else {
+      bookings.push(saved);
+    }
     saveBookingsLocally();
     closeBookingModal();
-    openDayDetails(selectedDate);
+    selectedDate = saved.date;
+    setCalendarMonth(saved.date);
     buildCalendar();
   } else {
-    alert('حصل خطأ في حفظ الحجز. حاولي مرة تانية.');
+    alert(existingId ? "حصل خطأ في تحديث الحجز. حاولي مرة تانية." : "حصل خطأ في حفظ الحجز. حاولي مرة تانية.");
   }
 });
+
+async function deleteBooking(booking) {
+  if (!booking?.id || !confirm(`متأكدة إنك عايزة تمسحي حجز "${booking.clientName}"؟`)) return;
+  const deleted = await deleteBookingFromDb(booking.id);
+  if (!deleted) {
+    alert("حصل خطأ في حذف الحجز. حاولي مرة تانية.");
+    return;
+  }
+  bookings = bookings.filter((item) => item.id !== booking.id);
+  saveBookingsLocally();
+  buildCalendar();
+}
+
+function setCalendarMonth(dateKey) {
+  const monthKey = dateKey.slice(0, 7);
+  if (!Array.from(monthSelect.options).some((option) => option.value === monthKey)) {
+    const [year, month] = monthKey.split("-").map(Number);
+    const option = document.createElement("option");
+    option.value = monthKey;
+    option.textContent = new Date(year, month - 1, 1).toLocaleDateString("ar-EG", { month: "long", year: "numeric" });
+    monthSelect.appendChild(option);
+  }
+  monthSelect.value = monthKey;
+}
 
 function initMonthSelect() {
   const options = getMonthOptions();
@@ -269,9 +407,15 @@ async function addBooking() {
 
 addBookingBtn.addEventListener("click", addBooking);
 monthSelect.addEventListener("change", buildCalendar);
+deleteBookingBtn.addEventListener("click", () => {
+  const booking = bookings.find((item) => item.id === bookingId.value);
+  if (booking) deleteBooking(booking);
+});
 
 async function init() {
   await ensureDb();
+  clients = await loadClients();
+  populateClientOptions();
   bookings = await loadBookings();
   initMonthSelect();
   buildCalendar();
